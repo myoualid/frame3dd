@@ -5,8 +5,8 @@
 # push and pull request builds and tests. A manual run with publish true also
 # npm publishes the package, when npm has no release of its version.
 #
-# Authentication: repository secret EXPERIMENTALIFC, the npm token of the
-# @aeco-dev scope.
+# Authentication: repository secret FRAME3DD, the npm token of the @aeco-dev
+# scope.
 
 name: WebAssembly
 
@@ -80,10 +80,10 @@ jobs:
 
       - name: Publish
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.EXPERIMENTALIFC }}
+          NODE_AUTH_TOKEN: ${{ secrets.FRAME3DD }}
         run: |
           if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::The EXPERIMENTALIFC secret is empty. Add the npm token under Settings, Secrets and variables, Actions, secret name EXPERIMENTALIFC."
+            echo "::error::The FRAME3DD secret is empty. Add the npm token under Settings, Secrets and variables, Actions, secret name FRAME3DD."
             exit 1
           fi
           file=$(ls aeco-dev-frame3dd-wasm-*.tgz)
