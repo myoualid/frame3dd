@@ -1,0 +1,3 @@
+[submodule "wasm/HPGnumlib"]
+	path = wasm/HPGnumlib
+	url = https://github.com/hpgavin/HPGnumlib.git

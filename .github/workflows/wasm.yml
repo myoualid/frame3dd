@@ -1,0 +1,95 @@
+# This file was generated with the assistance of an AI coding tool.
+#
+# Builds Frame3DD to WebAssembly (wasm/), tests it against the output of
+# example B, and packs @aeco-dev/frame3dd-wasm with its whole source. Each
+# push and pull request builds and tests. A manual run with publish true also
+# npm publishes the package, when npm has no release of its version.
+#
+# Authentication: repository secret EXPERIMENTALIFC, the npm token of the
+# @aeco-dev scope.
+
+name: WebAssembly
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "npm publish @aeco-dev/frame3dd-wasm"
+        required: false
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: wasm
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Set up Emscripten
+        uses: mymindstorm/setup-emsdk@v16
+        with:
+          version: "4.0.10"
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      - name: Pack
+        run: npm pack
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: frame3dd-wasm
+          path: wasm/*.tgz
+
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: frame3dd-wasm
+
+      - name: Set up Node
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.EXPERIMENTALIFC }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::The EXPERIMENTALIFC secret is empty. Add the npm token under Settings, Secrets and variables, Actions, secret name EXPERIMENTALIFC."
+            exit 1
+          fi
+          file=$(ls aeco-dev-frame3dd-wasm-*.tgz)
+          version=$(tar -xOzf "$file" package/package.json | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version")
+          if npm view "@aeco-dev/frame3dd-wasm@$version" version > /dev/null 2>&1; then
+            echo "npm has @aeco-dev/frame3dd-wasm@$version: nothing to publish. Change the version in wasm/package.json."
+            exit 0
+          fi
+          npm publish "$file" --access public --tag latest
